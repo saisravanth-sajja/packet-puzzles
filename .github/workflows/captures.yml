@@ -1,0 +1,42 @@
+name: captures
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - build_captures.py
+      - requirements.txt
+      - .github/workflows/captures.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write  # commit the rebuilt captures
+
+concurrency:
+  group: captures
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - run: pip install -r requirements.txt
+
+      - run: python build_captures.py
+
+      - name: Commit captures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add puzzles/*/capture.pcap
+          if git diff --cached --quiet; then
+            echo "Captures are up to date."
+          else
+            git commit -m "Rebuild captures"
+            git push
+          fi
